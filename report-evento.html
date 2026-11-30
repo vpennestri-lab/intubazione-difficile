@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Report evento vie aeree difficili</title>
+<!--
+  =====================================================================
+  REPORT EVENTO DI VIE AEREE DIFFICILI
+  ---------------------------------------------------------------------
+  Pagina statica (GitHub Pages) per descrivere un evento di intubazione
+  difficile / gestione difficile delle vie aeree e stampare:
+    A) un report per la cartella clinica
+    B) una lettera-avviso da consegnare al paziente
+
+  PRIVACY (scelta di progetto):
+    - Nessun dato del paziente viene salvato o inviato: tutto resta nella
+      memoria della pagina e sparisce quando la si chiude o si preme
+      "Nuovo evento".
+    - Nessuna risorsa esterna (font, script, statistiche): la pagina non
+      contatta altri server mentre la si usa.
+    - Unica cosa memorizzabile, solo se lo si chiede: struttura, reparto
+      e recapito (dati non clinici), per non riscriverli ogni volta.
+  =====================================================================
+-->
+<style>
+:root{
+  --bg:#f6f5f1; --panel:#ffffff; --ink:#1c2321; --ink-soft:#4d5652; --line:#dedad0;
+  --accent:#1f5f7a; --accent-bg:#e3eff4;
+  --ok:#2f6d3b; --ok-bg:#e7f0e6;
+  --caution:#a3641c; --caution-bg:#f6ecdd;
+  --avoid:#a5322c; --avoid-bg:#f7e7e5;
+  --radius:10px;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: "SF Mono", Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;line-height:1.5;padding-bottom:60px;}
+header.top{background:var(--panel);border-bottom:1px solid var(--line);}
+.top-inner{max-width:980px;margin:0 auto;padding:18px 20px 14px 20px;}
+.eyebrow{font-family:var(--mono);font-size:12px;color:var(--ink-soft);margin:0 0 4px 0;}
+.eyebrow a{color:var(--accent);}
+h1.title{font-family:var(--serif);font-weight:600;font-size:clamp(20px,4.5vw,28px);margin:0 0 4px 0;}
+p.subtitle{margin:0;color:var(--ink-soft);font-size:14px;max-width:700px;}
+main{max-width:980px;margin:0 auto;padding:20px 20px 0 20px;}
+.callout{border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;font-size:14px;line-height:1.55;}
+.callout .lbl{display:block;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;font-weight:700;}
+.callout.info{background:var(--accent-bg);border:1px solid #b9d3de;} .callout.info .lbl{color:var(--accent);}
+.callout.caution{background:var(--caution-bg);border:1px solid #e6cc9e;} .callout.caution .lbl{color:var(--caution);}
+.callout.avoid{background:var(--avoid-bg);border:1px solid #e2b6b2;} .callout.avoid .lbl{color:var(--avoid);}
+.callout.ok{background:var(--ok-bg);border:1px solid #bcd8bb;} .callout.ok .lbl{color:var(--ok);}
+.callout ul{margin:4px 0 0 0;padding-left:20px;}
+
+fieldset.tool{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px 6px;margin:0 0 18px 0;}
+fieldset.tool legend{font-family:var(--serif);font-size:17px;font-weight:600;padding:0 6px;}
+.src{font-size:13px;color:var(--ink-soft);margin:-2px 0 12px 0;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 16px;}
+.wide{grid-column:1/-1;}
+.field{margin-bottom:12px;}
+.field label.flabel{display:block;font-size:11.5px;font-family:var(--mono);color:var(--ink-soft);margin-bottom:5px;text-transform:uppercase;letter-spacing:.03em;}
+.req::after{content:" *";color:var(--avoid);}
+input[type=text],input[type=number],input[type=date],input[type=datetime-local],input[type=tel],select,textarea{
+  width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:14.5px;color:var(--ink);font-family:var(--sans);}
+textarea{min-height:80px;resize:vertical;}
+.hint{font-size:12px;color:var(--ink-soft);margin-top:3px;}
+.checks{columns:2 240px;column-gap:20px;margin-bottom:10px;}
+.checks label{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:3px 0;break-inside:avoid;cursor:pointer;}
+.checks input{width:16px;height:16px;margin-top:3px;flex:0 0 auto;}
+.score{background:var(--accent-bg);border-radius:8px;padding:9px 12px;font-size:14px;margin-bottom:12px;}
+.btnbar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;z-index:5;}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px 18px;font-size:14.5px;font-weight:600;font-family:var(--sans);cursor:pointer;}
+.btn:hover{filter:brightness(1.08);}
+.btn.ghost{background:none;color:var(--accent);border:1px solid var(--accent);}
+.btn.danger{background:none;color:var(--avoid);border:1px solid var(--avoid);}
+.btnbar .checks{columns:auto;margin:0 0 0 8px;display:flex;gap:14px;flex-wrap:wrap;}
+
+/* ---------- Fogli di stampa ---------- */
+#output{margin-top:20px;}
+.sheet{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:26px 30px;margin-bottom:20px;font-size:13.5px;}
+.sheet + .sheet{break-before:page;page-break-before:always;}
+.sheet .head{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:12px;}
+.sheet .head .org{font-weight:600;}
+.sheet .head .right{text-align:right;color:var(--ink-soft);font-size:12.5px;}
+.sheet h2{font-family:var(--serif);font-size:20px;margin:6px 0 10px;}
+.sheet h3{font-family:var(--serif);font-size:15px;margin:14px 0 4px;border-bottom:1px solid var(--line);padding-bottom:2px;}
+.sheet table{border-collapse:collapse;width:100%;margin:4px 0;}
+.sheet td{border:1px solid var(--line);padding:4px 8px;vertical-align:top;}
+.sheet td.k{width:32%;background:var(--bg);font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);}
+.alert-box{border:2.5px solid var(--avoid);border-radius:6px;padding:10px 14px;margin:10px 0;text-align:center;}
+.alert-box b{font-family:var(--serif);font-size:19px;color:var(--avoid);letter-spacing:.02em;display:block;}
+.sheet .free{border:1px solid var(--line);border-radius:6px;padding:8px 12px;white-space:pre-wrap;}
+.sheet ul{margin:4px 0;padding-left:20px;}
+.sign{display:flex;justify-content:space-between;gap:30px;margin-top:26px;}
+.sign div{flex:1;border-top:1px solid var(--ink);padding-top:4px;font-size:12px;color:var(--ink-soft);}
+.sheet .foot{margin-top:14px;padding-top:6px;border-top:1px solid var(--line);font-size:10.5px;color:var(--ink-soft);}
+.letter p{font-size:14px;margin:6px 0;}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;align-items:start;}
+.cols td.k{width:42%;}
+.sheet table.paz td.k{width:auto;white-space:nowrap;}
+@media(max-width:640px){.cols{grid-template-columns:1fr;}}
+
+footer{max-width:980px;margin:30px auto 0;padding:16px 20px 0;border-top:1px solid var(--line);color:var(--ink-soft);font-size:12px;}
+
+@page{size:A4;margin:10mm 12mm;}
+@media print{
+  html,body{background:#fff !important;padding:0 !important;}
+  header.top,footer,form,.no-print{display:none !important;}
+  main{max-width:none;padding:0;}
+  #output{margin:0;}
+  .sheet{border:none;border-radius:0;padding:0;margin:0;font-size:9.5pt;color:#000;}
+  .sheet td{padding:2px 7px;}
+  .sheet h2{margin:2px 0 6px;font-size:17px;}
+  .sheet h3{margin:9px 0 3px;break-after:avoid;page-break-after:avoid;}
+  .cols{grid-template-columns:1fr 1fr !important;}
+  .sheet tr,.alert-box,.sign,.free{break-inside:avoid;page-break-inside:avoid;}
+  .sign{margin-top:14px;}
+  .sheet .head{padding-bottom:4px;margin-bottom:6px;font-size:9pt;}
+  .alert-box{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <p class="eyebrow"><a href="./">← Predizione di Intubazione Difficile</a></p>
+    <h1 class="title">Report evento di vie aeree difficili</h1>
+    <p class="subtitle">Descrivi l'evento e stampa in un solo passaggio il report per la cartella clinica e l'avviso da consegnare al paziente.</p>
+  </div>
+</header>
+
+<main>
+
+<div class="callout info no-print">
+  <span class="lbl">Privacy: nessun dato viene salvato</span>
+  I dati che inserisci restano solo in questa pagina, sul tuo dispositivo: non vengono inviati a nessun server né memorizzati.
+  Chiudendo la pagina o premendo "Nuovo evento" spariscono. Se stampi in PDF, il file salvato è sotto la tua responsabilità:
+  sui PC condivisi di reparto non lasciarlo nella cartella Download.
+</div>
+
+<form id="f" autocomplete="off" novalidate>
+
+<!-- ============ 1. PAZIENTE ============ -->
+<fieldset class="tool">
+  <legend>1. Paziente</legend>
+  <div class="grid">
+    <div class="field"><label class="flabel req" for="p_nome">Cognome e nome</label><input type="text" id="p_nome" autocomplete="off"></div>
+    <div class="field"><label class="flabel req" for="p_nascita">Data di nascita</label><input type="date" id="p_nascita" autocomplete="off"></div>
+    <div class="field"><label class="flabel" for="p_cartella">N. cartella / nosologico</label><input type="text" id="p_cartella" autocomplete="off"></div>
+  </div>
+</fieldset>
+
+<!-- ============ 2. EVENTO ============ -->
+<fieldset class="tool">
+  <legend>2. Evento</legend>
+  <div class="grid">
+    <div class="field"><label class="flabel req" for="e_data">Data e ora</label><input type="datetime-local" id="e_data"></div>
+    <div class="field"><label class="flabel" for="e_luogo">Luogo</label>
+      <select id="e_luogo"><option value="">—</option><option>Sala operatoria</option><option>Pronto Soccorso</option><option>Terapia Intensiva</option><option>Reparto di degenza</option><option>Sala endoscopica / diagnostica</option><option>Sala parto</option><option>Extraospedaliero</option></select></div>
+    <div class="field"><label class="flabel" for="e_contesto">Contesto</label>
+      <select id="e_contesto"><option value="">—</option><option>Elezione</option><option>Urgenza</option><option>Emergenza</option></select></div>
+    <div class="field"><label class="flabel" for="e_prevista">Difficoltà</label>
+      <select id="e_prevista"><option value="">—</option><option>Prevista</option><option>Non prevista</option></select></div>
+    <div class="field wide"><label class="flabel" for="e_procedura">Intervento / procedura</label><input type="text" id="e_procedura" placeholder="Es.: colecistectomia laparoscopica"></div>
+  </div>
+</fieldset>
+
+<!-- ============ 3. VALUTAZIONE ============ -->
+<fieldset class="tool">
+  <legend>3. Valutazione delle vie aeree</legend>
+  <p class="src">Facoltativa ma utile al collega che leggerà il report. El-Ganzouri si calcola da solo quando tutti gli indici sono compilati.</p>
+  <div class="grid">
+    <div class="field"><label class="flabel" for="v_mallampati">Mallampati</label>
+      <select id="v_mallampati"><option value="">—</option><option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option></select></div>
+    <div class="field"><label class="flabel" for="v_dtm">Distanza tiro-mentoniera (cm)</label><input type="number" id="v_dtm" min="2" max="14" step="0.5"></div>
+    <div class="field"><label class="flabel" for="v_apertura">Apertura bocca (cm)</label><input type="number" id="v_apertura" min="0" max="8" step="0.5"></div>
+    <div class="field"><label class="flabel" for="v_collo">Mobilità del collo</label>
+      <select id="v_collo"><option value="">—</option><option value="0">&gt; 90°</option><option value="1">80–90°</option><option value="2">&lt; 80°</option></select></div>
+    <div class="field"><label class="flabel" for="v_prognatismo">Prognatismo</label>
+      <select id="v_prognatismo"><option value="">—</option><option value="0">Possibile</option><option value="1">Non possibile</option></select></div>
+    <div class="field"><label class="flabel" for="v_storia">Storia di intubazione difficile</label>
+      <select id="v_storia"><option value="">—</option><option value="0">Nessuna</option><option value="1">Dubbia</option><option value="2">Certa</option></select></div>
+    <div class="field"><label class="flabel" for="v_peso">Peso (kg)</label><input type="number" id="v_peso" min="20" max="300" step="0.5"></div>
+    <div class="field"><label class="flabel" for="v_altezza">Altezza (cm)</label><input type="number" id="v_altezza" min="100" max="220"><div class="hint">BMI: <b id="bmi">—</b></div></div>
+  </div>
+  <div class="score" id="egri">El-Ganzouri: compila tutti gli indici per calcolarlo.</div>
+  <label class="flabel">Altri fattori presenti</label>
+  <div class="checks" id="fattori"></div>
+</fieldset>
+
+<!-- ============ 4. GESTIONE ============ -->
+<fieldset class="tool">
+  <legend>4. Gestione</legend>
+  <div class="grid">
+    <div class="field"><label class="flabel" for="g_preox">Preossigenazione</label>
+      <select id="g_preox"><option value="">—</option><option>Maschera facciale</option><option>Ossigeno nasale ad alto flusso (HFNO)</option><option>Ventilazione non invasiva</option><option>Non eseguita</option></select></div>
+    <div class="field"><label class="flabel" for="g_induzione">Induzione</label>
+      <select id="g_induzione"><option value="">—</option><option>Standard</option><option>Sequenza rapida (RSI)</option><option>Intubazione da sveglio</option><option>Paziente in arresto cardiaco</option></select></div>
+    <div class="field"><label class="flabel" for="g_han">Ventilazione in maschera (Han)</label>
+      <select id="g_han"><option value="">—</option><option value="0">0 · non tentata</option><option value="1">1 · facile</option><option value="2">2 · con cannula o altro presidio</option><option value="3">3 · difficile, a due operatori</option><option value="4">4 · impossibile</option></select></div>
+    <div class="field"><label class="flabel" for="g_cormack">Laringoscopia diretta: Cormack-Lehane</label>
+      <select id="g_cormack"><option value="">Non eseguita</option><option>1</option><option>2a</option><option>2b</option><option>3a</option><option>3b</option><option>4</option></select>
+      <div class="hint">Modifica di Cook. Migliore visione ottenuta.</div></div>
+    <div class="field"><label class="flabel" for="g_vl">Videolaringoscopio (modello e lama)</label><input type="text" id="g_vl" placeholder="Es.: lama iperangolata n. 3"></div>
+    <div class="field"><label class="flabel" for="g_vlvista">Visione in videolaringoscopia</label>
+      <select id="g_vlvista"><option value="">Non usato</option><option>Glottide completamente visibile</option><option>Glottide parzialmente visibile</option><option>Solo aritenoidi</option><option>Solo epiglottide</option><option>Nessuna struttura laringea</option></select></div>
+    <div class="field"><label class="flabel req" for="g_tentativi">Tentativi di intubazione</label><input type="number" id="g_tentativi" min="0" max="10">
+      <div class="hint">DAS: massimo 3, più 1 di un operatore più esperto.</div></div>
+    <div class="field"><label class="flabel" for="g_operatori">Operatori coinvolti</label><input type="number" id="g_operatori" min="1" max="6"></div>
+    <div class="field"><label class="flabel" for="g_sga">Sovraglottico</label>
+      <select id="g_sga"><option value="">Non usato</option><option>Usato, ventilazione efficace</option><option>Usato, ventilazione inefficace</option></select></div>
+    <div class="field"><label class="flabel" for="g_sgatipo">Tipo e misura del sovraglottico</label><input type="text" id="g_sgatipo"></div>
+    <div class="field"><label class="flabel" for="g_tubo">Tubo (tipo e misura ID mm)</label><input type="text" id="g_tubo" placeholder="Es.: cuffiato 7,0"></div>
+    <div class="field"><label class="flabel" for="g_spo2">SpO₂ minima (%)</label><input type="number" id="g_spo2" min="0" max="100"></div>
+  </div>
+  <label class="flabel">Presidi e manovre</label>
+  <div class="checks" id="presidi"></div>
+  <div class="grid">
+    <div class="field"><label class="flabel req" for="g_esito">Esito</label>
+      <select id="g_esito"><option value="">—</option><option value="int">Intubazione tracheale riuscita</option><option value="sga">Ossigenazione con sovraglottico, procedura proseguita</option><option value="risv">Risveglio del paziente e rinvio</option><option value="fona">Accesso chirurgico (cricotiroidotomia)</option><option value="trach">Tracheotomia</option></select></div>
+    <div class="field"><label class="flabel" for="g_risolutivo">Tecnica risolutiva</label><input type="text" id="g_risolutivo" placeholder="Es.: VL iperangolato + stiletto"></div>
+    <div class="field"><label class="flabel" for="g_capno">Conferma con capnografia</label>
+      <select id="g_capno"><option value="">—</option><option>Sì, curva persistente</option><option>Non applicabile</option></select></div>
+    <div class="field"><label class="flabel" for="g_estub">Estubazione</label>
+      <select id="g_estub"><option value="">Non ancora / non applicabile</option><option>Regolare</option><option>Difficile</option><option>Con catetere di scambio</option><option>Fallita, reintubazione</option></select></div>
+  </div>
+  <label class="flabel">Complicanze</label>
+  <div class="checks" id="complicanze"></div>
+</fieldset>
+
+<!-- ============ 5. DESCRIZIONE E RACCOMANDAZIONI ============ -->
+<fieldset class="tool">
+  <legend>5. Descrizione e raccomandazioni</legend>
+  <div class="field"><label class="flabel" for="d_testo">Descrizione dell'evento</label>
+    <textarea id="d_testo" rows="5" placeholder="Sequenza degli eventi, cosa ha funzionato e cosa no, eventuali particolarità anatomiche."></textarea></div>
+  <label class="flabel">Raccomandazioni per i prossimi interventi</label>
+  <div class="checks" id="raccomandazioni"></div>
+  <div class="field"><label class="flabel" for="d_racc">Altre raccomandazioni</label><textarea id="d_racc" rows="2"></textarea></div>
+</fieldset>
+
+<!-- ============ 6. MEDICO E STRUTTURA ============ -->
+<fieldset class="tool">
+  <legend>6. Medico e struttura</legend>
+  <div class="grid">
+    <div class="field"><label class="flabel req" for="m_nome">Medico anestesista</label><input type="text" id="m_nome"></div>
+    <div class="field"><label class="flabel" for="m_struttura">Struttura</label><input type="text" id="m_struttura" placeholder="Es.: Ospedale ..."></div>
+    <div class="field"><label class="flabel" for="m_reparto">Unità operativa</label><input type="text" id="m_reparto" value="U.O. Anestesia e Rianimazione"></div>
+    <div class="field"><label class="flabel" for="m_tel">Recapito del reparto</label><input type="tel" id="m_tel"></div>
+  </div>
+  <div class="checks"><label><input type="checkbox" id="ricorda"> Ricorda struttura, unità operativa e recapito su questo dispositivo (nessun dato del paziente)</label></div>
+</fieldset>
+
+</form>
+
+<div id="messaggi" class="no-print"></div>
+
+<div class="btnbar no-print">
+  <button class="btn" id="b-stampa" type="button">Stampa</button>
+  <button class="btn ghost" id="b-anteprima" type="button">Anteprima</button>
+  <button class="btn danger" id="b-nuovo" type="button">Nuovo evento</button>
+  <div class="checks">
+    <label><input type="checkbox" id="o_cartella" checked> Report per cartella</label>
+    <label><input type="checkbox" id="o_paziente" checked> Avviso per il paziente</label>
+  </div>
+</div>
+
+<div id="output"></div>
+
+</main>
+
+<footer class="no-print">
+  Strumento di supporto alla documentazione. Non sostituisce la modulistica aziendale: prima di inserire il report in cartella clinica,
+  verifica con la Direzione Sanitaria e il Risk Management il modello adottato dalla tua struttura (anche rispetto alle raccomandazioni SIAARTI e DAS
+  sulla comunicazione della via aerea difficile al paziente).
+</footer>
+
+<script>
+/* =====================================================================
+   LISTE (un solo posto dove sono definite le voci delle caselle)
+   ===================================================================== */
+const FATTORI = ['Obesità', 'Barba', 'Collo corto / tozzo', 'OSAS', 'Dentatura protrudente o instabile',
+  'Esiti di radioterapia o chirurgia testa-collo', 'Massa o ostruzione delle vie aeree', 'Rachide cervicale instabile / collare',
+  'Gravidanza', 'Sindrome malformativa', 'Sangue, vomito o secrezioni nelle vie aeree'];
+const PRESIDI = ['Introduttore (bougie)', 'Stiletto / mandrino', 'Manipolazione laringea esterna (BURP)', 'Fibroscopio',
+  'Catetere di scambio', 'Ossigenazione apnoica', 'Cricotiroidotomia bisturi-bougie-tubo', 'Cricotiroidotomia con ago / cannula'];
+const COMPLICANZE = ['Desaturazione SpO₂ < 90%', 'Intubazione esofagea', 'Trauma di labbra, denti o vie aeree', 'Inalazione',
+  'Laringospasmo / broncospasmo', 'Situazione CICO (impossibile intubare e ossigenare)', 'Instabilità emodinamica',
+  'Arresto cardiaco', 'Ricovero non programmato in Terapia Intensiva'];
+const RACCOMANDAZIONI = ['Videolaringoscopio come prima scelta', 'Introduttore (bougie) pronto', 'Intubazione da sveglio',
+  'Sovraglottico di seconda generazione come piano di salvataggio', 'Presenza di un anestesista esperto in vie aeree',
+  'Carrello per vie aeree difficili in sala', 'Valutare anestesia locoregionale', 'Pianificare l\'estubazione',
+  'Comunicare la via aerea difficile all\'anestesista in fase di prenotazione'];
+
+const $ = id => document.getElementById(id);
+// Evita che testo inserito dall'utente venga interpretato come HTML
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const dataIt = iso => iso ? iso.slice(0, 10).split('-').reverse().join('/') : '';
+const oraIt = iso => iso && iso.length > 10 ? iso.slice(11, 16) : '';
+
+function creaCaselle(id, voci) {
+  $(id).innerHTML = voci.map((v, i) => `<label><input type="checkbox" name="${id}" value="${i}"> ${v}</label>`).join('');
+}
+const spuntate = (id, voci) => [...document.querySelectorAll(`input[name=${id}]:checked`)].map(c => voci[c.value]);
+
+/* =====================================================================
+   CALCOLI: BMI ed El-Ganzouri (stessa codifica dell'app principale)
+   ===================================================================== */
+function calcola() {
+  const n = id => $(id).value === '' ? null : Number($(id).value);
+  const peso = n('v_peso'), alt = n('v_altezza');
+  const bmi = peso && alt ? Math.round(peso / ((alt / 100) ** 2) * 10) / 10 : null;
+  $('bmi').textContent = bmi ?? '—';
+
+  const mo = n('v_apertura'), tmd = n('v_dtm'), mm = n('v_mallampati'), collo = n('v_collo'),
+        prog = n('v_prognatismo'), storia = n('v_storia');
+  let egri = null;
+  if ([mo, tmd, mm, collo, prog, storia, peso].every(x => x !== null)) {
+    egri = (mo >= 4 ? 0 : 1)
+         + (tmd > 6.5 ? 0 : tmd >= 6 ? 1 : 2)
+         + Math.min(mm - 1, 2)                 // I=0, II=1, III-IV=2
+         + collo                              // già codificato 0/1/2
+         + prog                               // 0 possibile, 1 non possibile
+         + (peso < 90 ? 0 : peso <= 110 ? 1 : 2)
+         + storia;                            // 0/1/2
+  }
+  $('egri').innerHTML = egri === null ? 'El-Ganzouri: compila tutti gli indici (e il peso) per calcolarlo.'
+    : `El-Ganzouri: <b>${egri}/12</b> ${egri >= 4 ? '· ≥ 4, laringoscopia difficile prevedibile' : '· &lt; 4'}`;
+  return { bmi, egri };
+}
+
+/* =====================================================================
+   LETTURA E CONTROLLO DEI DATI
+   - errori: impediscono la stampa
+   - avvisi: compaiono, ma si può stampare
+   ===================================================================== */
+function leggi() {
+  const v = id => $(id).value.trim();
+  const sel = id => $(id).selectedIndex > 0 ? $(id).options[$(id).selectedIndex].text : '';
+  return {
+    nome: v('p_nome'), nascita: v('p_nascita'), cartella: v('p_cartella'),
+    data: v('e_data'), luogo: v('e_luogo'), contesto: v('e_contesto'), prevista: v('e_prevista'), procedura: v('e_procedura'),
+    mallampati: sel('v_mallampati'), dtm: v('v_dtm'), apertura: v('v_apertura'), collo: sel('v_collo'),
+    prognatismo: sel('v_prognatismo'), storia: sel('v_storia'), peso: v('v_peso'), altezza: v('v_altezza'),
+    fattori: spuntate('fattori', FATTORI),
+    preox: v('g_preox'), induzione: v('g_induzione'), han: $('g_han').value, hanTxt: sel('g_han'),
+    cormack: v('g_cormack'), vl: v('g_vl'), vlvista: v('g_vlvista'),
+    tentativi: v('g_tentativi'), operatori: v('g_operatori'), sga: v('g_sga'), sgatipo: v('g_sgatipo'),
+    tubo: v('g_tubo'), spo2: v('g_spo2'), presidi: spuntate('presidi', PRESIDI),
+    esito: $('g_esito').value, esitoTxt: sel('g_esito'), risolutivo: v('g_risolutivo'), capno: v('g_capno'), estub: v('g_estub'),
+    complicanze: spuntate('complicanze', COMPLICANZE),
+    testo: v('d_testo'), racc: spuntate('raccomandazioni', RACCOMANDAZIONI), raccAltro: v('d_racc'),
+    medico: v('m_nome'), struttura: v('m_struttura'), reparto: v('m_reparto'), tel: v('m_tel'),
+    ...calcola()
+  };
+}
+
+function controlla(d) {
+  const errori = [], avvisi = [];
+  const oggi = new Date();
+  if (!d.nome) errori.push('Manca cognome e nome del paziente.');
+  if (!d.nascita) errori.push('Manca la data di nascita.');
+  else if (new Date(d.nascita) > oggi) errori.push('La data di nascita è nel futuro.');
+  if (!d.data) errori.push('Manca data e ora dell\'evento.');
+  else if (new Date(d.data) > oggi) errori.push('La data dell\'evento è nel futuro.');
+  if (d.nascita && d.data && d.data.slice(0, 10) < d.nascita) errori.push('L\'evento è precedente alla data di nascita.');
+  if (d.tentativi === '') errori.push('Indica il numero di tentativi di intubazione (0 se non tentata).');
+  if (!d.esito) errori.push('Indica l\'esito.');
+  if (!d.medico) errori.push('Indica il medico anestesista.');
+  if (d.esito === 'int' && !d.cormack && !d.vlvista && !d.presidi.includes('Fibroscopio'))
+    errori.push('Intubazione riuscita: indica il Cormack-Lehane, la visione in videolaringoscopia o l\'uso del fibroscopio.');
+
+  if (Number(d.tentativi) > 4) avvisi.push(`${d.tentativi} tentativi: oltre il limite DAS di 3+1. Verifica il dato.`);
+  if (d.complicanze.some(c => c.startsWith('Situazione CICO')) && !['fona', 'trach'].includes(d.esito))
+    avvisi.push('È indicata una situazione CICO ma l\'esito non è un accesso chirurgico: verifica.');
+  if (d.esito === 'fona' && !d.presidi.some(p => p.startsWith('Cricotiroidotomia')))
+    avvisi.push('Esito "accesso chirurgico": spunta la tecnica di cricotiroidotomia tra i presidi.');
+  if (d.spo2 !== '' && Number(d.spo2) < 90 && !d.complicanze.some(c => c.startsWith('Desaturazione')))
+    avvisi.push('SpO₂ minima < 90%: vuoi spuntare anche "Desaturazione" tra le complicanze?');
+  if (d.racc.length === 0 && !d.raccAltro)
+    avvisi.push('Nessuna raccomandazione per i prossimi interventi: è la parte più utile per il collega futuro.');
+  return { errori, avvisi };
+}
+
+/* =====================================================================
+   COSTRUZIONE DEI DOCUMENTI
+   ===================================================================== */
+// Riga di tabella che compare solo se il valore è presente
+const riga = (k, v) => v ? `<tr><td class="k">${k}</td><td>${v}</td></tr>` : '';
+const lista = arr => arr.length ? '<ul>' + arr.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '';
+
+function intestazione(d) {
+  return `<div class="head">
+    <div><div class="org">${esc(d.struttura) || '&nbsp;'}</div><div>${esc(d.reparto)}</div>${d.tel ? `<div>Tel. ${esc(d.tel)}</div>` : ''}</div>
+    <div class="right">Stampato il ${new Date().toLocaleDateString('it-IT')}</div></div>`;
+}
+function tabellaPaziente(d) {
+  // Una sola riga orizzontale: occupa meno spazio sul foglio
+  return `<table class="paz"><tr><td class="k">Paziente</td><td><b>${esc(d.nome)}</b></td>
+    <td class="k">Nato/a il</td><td>${dataIt(d.nascita)}</td>
+    ${d.cartella ? `<td class="k">N. cartella</td><td>${esc(d.cartella)}</td>` : ''}</tr></table>`;
+}
+function racc(d) {
+  return lista(d.racc) + (d.raccAltro ? `<div class="free">${esc(d.raccAltro)}</div>` : '');
+}
+
+function reportCartella(d) {
+  const valut = [
+    riga('Mallampati', esc(d.mallampati)), riga('Distanza tiro-mentoniera', d.dtm && esc(d.dtm) + ' cm'),
+    riga('Apertura della bocca', d.apertura && esc(d.apertura) + ' cm'), riga('Mobilità del collo', esc(d.collo)),
+    riga('Prognatismo', esc(d.prognatismo)), riga('Storia di intubazione difficile', esc(d.storia)),
+    riga('Peso / altezza / BMI', d.peso && `${esc(d.peso)} kg${d.altezza ? ' / ' + esc(d.altezza) + ' cm' : ''}${d.bmi ? ' / BMI ' + d.bmi : ''}`),
+    riga('El-Ganzouri', d.egri !== null ? d.egri + '/12' : ''), riga('Altri fattori', d.fattori.map(esc).join('; '))
+  ].join('');
+  return `<section class="sheet">
+    ${intestazione(d)}
+    <h2>Report di gestione delle vie aeree difficili</h2>
+    ${tabellaPaziente(d)}
+    <div class="cols"><div>
+    <h3>Evento</h3>
+    <table>${riga('Data e ora', dataIt(d.data) + ' ' + oraIt(d.data))}${riga('Luogo', esc(d.luogo))}${riga('Contesto', esc(d.contesto))}
+      ${riga('Difficoltà', esc(d.prevista))}${riga('Intervento / procedura', esc(d.procedura))}</table>
+    </div><div>
+    ${valut ? `<h3>Valutazione delle vie aeree</h3><table>${valut}</table>` : ''}
+    </div></div>
+    <h3>Gestione</h3>
+    <div class="cols"><table>${riga('Preossigenazione', esc(d.preox))}${riga('Induzione', esc(d.induzione))}
+      ${riga('Ventilazione in maschera', d.hanTxt && 'Han ' + esc(d.hanTxt))}
+      ${riga('Laringoscopia diretta', d.cormack && 'Cormack-Lehane ' + esc(d.cormack))}
+      ${riga('Videolaringoscopia', [d.vl, d.vlvista].filter(Boolean).map(esc).join(': '))}
+      ${riga('Sovraglottico', [d.sga, d.sgatipo].filter(Boolean).map(esc).join(', '))}
+      ${riga('Presidi e manovre', d.presidi.map(esc).join('; '))}
+      ${riga('Tentativi di intubazione', esc(d.tentativi))}${riga('Operatori coinvolti', esc(d.operatori))}</table>
+      <table>${riga('Esito', '<b>' + esc(d.esitoTxt) + '</b>')}${riga('Tecnica risolutiva', d.risolutivo && '<b>' + esc(d.risolutivo) + '</b>')}
+      ${riga('Tubo', esc(d.tubo))}${riga('Capnografia', esc(d.capno))}${riga('SpO₂ minima', d.spo2 && esc(d.spo2) + '%')}${riga('Estubazione', esc(d.estub))}
+      ${riga('Complicanze', d.complicanze.length ? d.complicanze.map(esc).join('; ') : 'Nessuna riportata')}</table></div>
+    ${d.testo ? `<h3>Descrizione dell'evento</h3><div class="free">${esc(d.testo)}</div>` : ''}
+    <h3>Raccomandazioni per i prossimi interventi</h3>${racc(d) || '<p>—</p>'}
+    <p>Al paziente è stato consegnato l'avviso scritto di via aerea difficile: ☐ sì &nbsp; ☐ no &nbsp;&nbsp; Informato il medico curante: ☐ sì &nbsp; ☐ no</p>
+    <div class="sign"><div>Medico anestesista: ${esc(d.medico)}</div><div>Firma</div></div>
+  </section>`;
+}
+
+function avvisoPaziente(d) {
+  return `<section class="sheet letter">
+    ${intestazione(d)}
+    <div class="alert-box"><b>AVVISO: VIA AEREA DIFFICILE</b>Da mostrare all'anestesista prima di ogni intervento, esame in sedazione o accesso in Pronto Soccorso</div>
+    ${tabellaPaziente(d)}
+    <p>Gentile Signora / Signore,</p>
+    <p>il <b>${dataIt(d.data)}</b>${d.procedura ? `, in occasione di: <i>${esc(d.procedura)}</i>,` : ''} durante l'anestesia
+    l'inserimento del tubo per la respirazione (intubazione) e/o la ventilazione sono risultati <b>difficili</b>.
+    Non si tratta di un errore: dipende dalla conformazione delle sue vie aeree, ed è probabile che la difficoltà si ripresenti.
+    Conoscerla in anticipo permette all'anestesista di prepararsi e di renderle più sicure le prossime anestesie.</p>
+    <p><b>Cosa deve fare:</b></p>
+    <ul>
+      <li>Conservi questo foglio insieme ai suoi documenti sanitari.</li>
+      <li>Lo mostri, o ne riferisca il contenuto, all'anestesista prima di ogni intervento o esame in sedazione.</li>
+      <li>Lo faccia conoscere al suo medico di famiglia.</li>
+      <li>In caso di ricovero urgente, informi i sanitari o porti con sé una copia.</li>
+    </ul>
+    <h3>Informazioni per l'anestesista</h3>
+    <table>
+      ${riga('Ventilazione in maschera', d.hanTxt && 'Han ' + esc(d.hanTxt))}
+      ${riga('Laringoscopia diretta', d.cormack && 'Cormack-Lehane ' + esc(d.cormack))}
+      ${riga('Videolaringoscopia', [d.vl, d.vlvista].filter(Boolean).map(esc).join(': '))}
+      ${riga('Sovraglottico', [d.sga, d.sgatipo].filter(Boolean).map(esc).join(', '))}
+      ${riga('Tentativi', esc(d.tentativi))}
+      ${riga('Esito', esc(d.esitoTxt))}${riga('Tecnica risolutiva', d.risolutivo && '<b>' + esc(d.risolutivo) + '</b>')}${riga('Tubo', esc(d.tubo))}
+      ${riga('Complicanze', d.complicanze.map(esc).join('; '))}
+    </table>
+    <h3>Raccomandazioni</h3>${racc(d) || '<p>—</p>'}
+    <div class="sign"><div>Medico anestesista: ${esc(d.medico)}</div><div>Firma e timbro</div></div>
+    <p class="foot">Per informazioni: ${esc(d.reparto)}${d.struttura ? ', ' + esc(d.struttura) : ''}${d.tel ? ', tel. ' + esc(d.tel) : ''}.</p>
+  </section>`;
+}
+
+/* Valida, mostra messaggi e costruisce l'anteprima. Restituisce true se si può stampare. */
+function prepara() {
+  const d = leggi();
+  const { errori, avvisi } = controlla(d);
+  const li = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  $('messaggi').innerHTML =
+    (errori.length ? `<div class="callout avoid"><span class="lbl">Da completare prima di stampare</span>${li(errori)}</div>` : '') +
+    (avvisi.length ? `<div class="callout caution"><span class="lbl">Da verificare</span>${li(avvisi)}</div>` : '');
+  if (errori.length) { $('output').innerHTML = ''; $('messaggi').scrollIntoView({ behavior: 'smooth' }); return false; }
+  if (!$('o_cartella').checked && !$('o_paziente').checked) {
+    $('messaggi').innerHTML += '<div class="callout caution">Scegli almeno un documento da stampare.</div>'; return false;
+  }
+  $('output').innerHTML = ($('o_cartella').checked ? reportCartella(d) : '') + ($('o_paziente').checked ? avvisoPaziente(d) : '');
+  return true;
+}
+
+/* =====================================================================
+   PREFERENZE NON CLINICHE (solo se richiesto): struttura, reparto, telefono
+   ===================================================================== */
+const PREF = 'report-vad-struttura';
+const CAMPI_PREF = ['m_struttura', 'm_reparto', 'm_tel'];
+function caricaPreferenze() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREF));
+    if (p) { CAMPI_PREF.forEach(id => { if (p[id]) $(id).value = p[id]; }); $('ricorda').checked = true; }
+  } catch (e) { /* memoria del browser non disponibile: si continua senza */ }
+}
+function salvaPreferenze() {
+  try {
+    if ($('ricorda').checked) localStorage.setItem(PREF, JSON.stringify(Object.fromEntries(CAMPI_PREF.map(id => [id, $(id).value]))));
+    else localStorage.removeItem(PREF);
+  } catch (e) {}
+}
+
+/* =====================================================================
+   AVVIO
+   ===================================================================== */
+creaCaselle('fattori', FATTORI);
+creaCaselle('presidi', PRESIDI);
+creaCaselle('complicanze', COMPLICANZE);
+creaCaselle('raccomandazioni', RACCOMANDAZIONI);
+caricaPreferenze();
+
+$('f').addEventListener('input', calcola);
+$('f').addEventListener('change', e => { if (CAMPI_PREF.includes(e.target.id) || e.target.id === 'ricorda') salvaPreferenze(); });
+$('b-anteprima').addEventListener('click', () => { if (prepara()) $('output').scrollIntoView({ behavior: 'smooth' }); });
+$('b-stampa').addEventListener('click', () => { if (prepara()) window.print(); });
+$('b-nuovo').addEventListener('click', () => {
+  if (!confirm('Cancellare tutti i dati inseriti per iniziare un nuovo evento?')) return;
+  const pref = Object.fromEntries(CAMPI_PREF.map(id => [id, $(id).value]));
+  const ricorda = $('ricorda').checked, medico = $('m_nome').value;
+  $('f').reset();
+  // Si conservano solo i dati non clinici: struttura/reparto/recapito (se richiesto) e il nome del medico
+  if (ricorda) { CAMPI_PREF.forEach(id => $(id).value = pref[id]); $('ricorda').checked = true; }
+  $('m_nome').value = medico;
+  $('output').innerHTML = ''; $('messaggi').innerHTML = ''; calcola();
+  window.scrollTo({ top: 0 });
+});
+// Se il browser riapre la pagina dalla cache (tasto Indietro), svuota i dati del paziente
+window.addEventListener('pageshow', e => { if (e.persisted) { $('f').reset(); caricaPreferenze(); $('output').innerHTML = ''; } });
+</script>
+</body>
+</html>
